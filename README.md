@@ -1,5 +1,7 @@
 # 불 꺼진 동네
 
+**https://dark-towns.kwonth211.workers.dev**
+
 AI에게 여행지를 물으면 나오는 동네만 불이 켜진 한국 밤 지도예요.
 꺼진 우리 동네를 찾아 줄을 당기면 아침이 오고, 그곳에 오래 산 나무나 탑이 나타나요.
 
@@ -46,7 +48,7 @@ GenRank.com이 2026년 12월 6일, 13일, 20일, 27일에 잰 여행 질문 14�
 - GenRank API v2 `GET /questions/{slug}/results?language=ko&week=YYYY-MM-DD`. 만들 때만 부르고 브라우저는 부르지 않아요. 키는 환경 변수 `GENRANK_API_KEY` 나 `~/.config/genrank/key` 에서만 읽어요.
 - 국가유산청 공개 API(열쇠 없음, 이용허락범위 제한 없음). 나이, 크기, 이야기의 근거예요. 그림은 사진 없이 모두 코드로 그려요.
 
-새 주 더하기: `python3 scripts/update.py`. `methodology_version` 앞 숫자가 바뀐 주는 합치지 않아요. 꺼진 동네가 새로 켜지면 읽고 확인한 뒤에만 숫자가 바뀌어요.
+새 주 더하기: `python3 scripts/update.py`. 저장소 변수 `WEEKLY=on` 과 비밀값 `GENRANK_API_KEY` 를 넣으면 월요일마다 저절로 돌아요(`.github/workflows/weekly.yml`). `methodology_version` 앞 숫자가 바뀐 주는 합치지 않아요. 꺼진 동네가 새로 켜지면 읽고 확인한 뒤에만 숫자가 바뀌어요.
 
 ## 시험
 
@@ -55,4 +57,11 @@ python3 tests/test_rules.py   # 세는 규칙, 합계, 새 주, 키 노출
 python3 tests/browser.py      # 화면 6종, 누르는 흐름, 속도, 끊긴 주소
 ```
 
-글꼴: Hahmlet, Pretendard (SIL OFL, `fonts/`).
+## 올리는 법
+
+```sh
+SITE_URL=https://dark-towns.kwonth211.workers.dev python3 scripts/build.py
+cd deploy && npx wrangler@4 deploy
+```
+
+출처: GenRank.com, 국가유산청. 글꼴: Hahmlet, Pretendard (SIL OFL, `fonts/`).

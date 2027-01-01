@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""site/ 를 만든다. 쓰는 법: python3 scripts/build.py   (주소를 바꾸려면 SITE_URL=https://… 를 앞에 붙인다)"""
+import hashlib, html, json, math, os, re, shutil
+from pathlib import Path
+from urllib.parse import quote, urlparse
+ROOT = Path(__file__).resolve().parent.parent; SITE = ROOT / 'site'; URL = os.environ.get('SITE_URL', 'http://127.0.0.1:4803').rstrip('/'); B = (urlparse(URL).path or '') + '/'
+D = json.loads((ROOT / 'data/towns.json').read_text()); DOTS = json.loads((ROOT / 'data/dots.json').read_text()); T, Q, N = D['t'], D['q'], D['answers']; e = html.escape
+SPEC = {'ginkgo': '은행나무', 'pine': '소나무', 'zelkova': '느티나무', 'juniper': '향나무', 'hackberry': '팽나무', 'fringe': '이팝나무', 'whitepine': '백송', 'yew': '비자나무', 'camellia': '동백나무 숲', 'cherry': '올벚나무', 'crape': '배롱나무', 'pear': '청실배나무', 'willow': '왕버들 숲'}
+WORD = {'경기/파주': '', '경기/화성': '물푸레나무', '경남/남해': '왕후박나무', '경남/통영': '후박나무', '경북/경주': '조각자나무', '서울/서울': '굴참나무', '전북/정읍': '감나무', '충북/제천': '망개나무', '충북/청주': '음나무', '인천/인천': '회화나무', '경남/함안': '회화나무', '전남/영광': '회화나무', '충남/당진': '회화나무', '전북/전주': '곰솔', '전남/장흥': '푸조나무', '경북/의성': '바람막이 숲', '전남/무안': '팽나무 숲', '전남/함평': '줄나무 숲', '전남/해남': '비자나무 숲', '전남/순천': '향나무', '경남/사천': '비자나무', '경북/상주': '반송', '전북/무주': '반송'}
+NOGO = {'경기/부천': '기록 보기', '경기/동두천': '기록 보기'}   # 찾아가서 볼 수 없는 책과 문서
+same = {}
+for t in T: same.setdefault(t['n'], []).append(t)
+for i, t in enumerate(T):
+    t['i'] = i; t['s'] = t['n'] if len(same[t['n']]) == 1 or t['m'] else f"{t['d']}-{t['n']}"; t['f2'] = t['f'] if len(same[t['n']]) == 1 or t['m'] else f"{t['d']} {t['f']}"
+    el = t['el']; el['what'] = (WORD.get(t['k']) or SPEC.get(el['art'], '나무')) if el['tree'] else ''; el['say'] = f"{el['age']:,}살 {el['what']}" if el['tree'] and not el['label'] else el['label']
+OFF = [t for t in T if not t['m'] and not t['c']]; CITY = [t for t in T if not t['m']]; BYK = {t['k']: t for t in T}
+def josa(w, a, b): c = ord(w[-1]); return w + (a if 0xAC00 <= c <= 0xD7A3 and (c - 0xAC00) % 28 else b)
+def num(n): return {3: '세', 4: '네', 5: '다섯', 6: '여섯', 7: '일곱', 8: '여덟', 9: '아홉', 10: '열'}.get(n, str(n))
+PER = sorted({q['answers'] for q in Q}); PER = f'{PER[0]}편' if len(PER) == 1 else f'{PER[0]}~{PER[-1]}편'; AI = num(len(D['models'])) + ' AI'
+def day(s): return f"{int(s[5:7])}월 {int(s[8:])}일"
+WEEK = f"{D['weeks'][0][:4]}년 {day(D['weeks'][0])}, " + ', '.join(f"{int(w[8:])}일" for w in D['weeks'][1:]) + ' 측정'
+gq = lambda s: f'https://www.genrank.com/ko-kr/q/{s}'; tu = lambda t: f"{B}town/{quote(t['s'])}/"; qa = lambda q, s=None: f'<a href="{gq(q["slug"])}" target="_blank" rel="noopener">{e(s or q["text"])}</a>'
+V = hashlib.md5(b''.join(p.read_bytes() for p in sorted((ROOT / 'src').glob('*')))).hexdigest()[:8]; TEXT = set()
+def page(path, title, desc, og, body, cls='', js=None, extra=''):
+    u = URL + '/' + quote(path)
+    h = f'''<!doctype html>
+<html lang="ko" data-base="{B}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{u}"><meta property="og:type" content="website"><meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="불 꺼진 동네"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{u}"><meta property="og:image" content="{URL}/og/{quote(og)}.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="{'#f2f5ec' if cls == 'light' else '#0f1f29'}"><link rel="icon" href="{B}icon.svg" type="image/svg+xml"><link rel="preload" href="{B}hahmlet.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="{B}style.css?{V}">{extra}</head>
+<body class="{cls}"><a class="skip" href="#main">본문으로 가기</a>
+{body}
+{f'<script type="module" src="{B}{js}.js?{V}" onerror="document.querySelector(&quot;.broke&quot;)?.removeAttribute(&quot;hidden&quot;)"></script>' if js else ''}</body></html>'''
+    TEXT.update(re.sub(r'<[^>]+>', '', h)); f = SITE / path / 'index.html' if not path.endswith('.html') else SITE / path; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(h, encoding='utf-8'); return path
+def top(extra=''): return f'<header class="top"><a href="{B}">불 꺼진 동네</a><a href="{B}mine/" id="n">내 지도</a>{extra}</header>'
+FOOT = f'''<footer class="foot light"><div class="wrap"><nav aria-label="다른 쪽"><a href="{B}dark/">꺼진 동네 {len(OFF)}곳</a><a href="{B}all/">동네 이름으로 찾기</a><a href="{B}how/">세는 법</a></nav><p>출처: GenRank.com. <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank</a>가 모은 AI 답 {N}편({WEEK})에서 동네 이름을 이 사이트가 직접 셌어요.</p><p>나무와 유산 기록: <a href="https://www.khs.go.kr" target="_blank" rel="noopener">국가유산청</a></p></div></footer>'''
+def row(t, w):
+    el = t['el']; a = {k: el.get(k) for k in ('art', 'ht', 'gt')}; a['k'] = t['k']; a['s'] = w['s']
+    return f'''<li style="width:{w['w']}px"><a href="{tu(t)}"><canvas data-el='{json.dumps(a, ensure_ascii=False)}' aria-hidden="true"></canvas><b>{t['n']}</b><span>{e(el['say'])}</span></a></li>'''
+def fig(el):
+    if el['tree']: s = 120 + 112 * min(1, max(0, ((el['ht'] or 15) - 4) / 27)); return {'s': round(s), 'w': round(max(150, s * {'ginkgo': 1.14, 'juniper': 1.12, 'pear': 1.2, 'broad': 1.25}.get(el['art'], 1.44)))}
+    wide = {'fort': 2.4, 'hall': 2, 'house': 1.9, 'tomb': 2.7, 'hut': 2.5, 'beacon': 2.1, 'ice': 2.6, 'book': 1.9, 'dolmen': 1.85, 'dolmen8': 2.05, 'seat': 1, 'trio': 1.8, 'trio2': 1.8, 'cave': 2, 'twin': 1.7, 'dolmens': 2.5, 'line': 3, 'twomb': 2.5, 'cairn': 2, 'ruin': 2.2, 'earth': 2.7, 'dam': 2.6, 'ship': 2.7, 'fossil': 2, 'rough': 1, 'blank': 1, 'poles': 1.1,  'rock': 2.2}.get(el['art'], 1.2); s = min(150, 200 / wide); return {'s': round(s), 'w': round(max(168, s * wide + 14))}
+def home():
+    W = D['weeks']
+    f = sorted(OFF, key=lambda t: (0, -t['el']['age']) if t['el']['tree'] else (1, t['i'])); new = [t for t in T if t['w'][-1] and not sum(t['w'][:-1])]
+    body = f'''{top()}<main id="main"><section class="first"><div class="say"><h1>AI가 말한 동네만 불이 켜졌어요</h1><p>여행지를 물은 AI 답 {N}편에서 시·군 {len(OFF)}곳은 이름이 한 번도 안 나왔어요.</p></div><div class="sky"><canvas id="map" role="img" aria-label="한국 밤 지도. AI가 자주 말한 동네일수록 밝고, 한 번도 안 나온 {len(OFF)}곳은 꺼져 있어요."></canvas></div><div class="do"><div id="line" aria-live="polite"><span>동그라미가 꺼진 동네예요.</span><a class="go" href="{B}dark/">이름 보기</a></div><form id="find" action="{B}all/"><label class="vh" for="who">우리 동네 이름</label><input id="who" name="q" placeholder="우리 동네 이름" autocomplete="off" enterkeyhint="search"><button class="btn">찾기</button><ul id="hits" hidden></ul></form><button class="btn line" id="any">꺼진 동네 아무 데나 가기</button></div></section>
+<section class="folk"><div class="wrap"><h2>꺼진 동네에도 이런 이웃이 살아요</h2><p>AI가 부르지 않은 {len(OFF)}곳에 국가유산이 {sum(t['h'] for t in OFF):,}점 있어요. 그림을 누르면 그 동네에 불을 켤 수 있어요.</p></div><ul id="row" tabindex="0" aria-label="꺼진 동네 {len(OFF)}곳의 이웃">{''.join(row(t, fig(t['el'])) for t in f)}</ul></section>
+<section class="ask"><div class="wrap"><h2>질문을 바꾸면 다른 동네가 켜져요</h2><div class="duo"><div><canvas id="map2" role="img" aria-label="고른 질문의 답에 나온 동네만 켠 지도"></canvas><p id="qsay" aria-live="polite">질문을 누르면 그 질문의 AI 답이 켠 불만 남아요.</p></div><ul id="qs">{''.join(f'<li><button aria-pressed="false">{e(q["text"])}</button></li>' for q in Q)}</ul></div></div></section>
+<section class="new"><div class="wrap"><h2>{day(D['weeks'][-1])} 답에서 처음 켜진 동네</h2><p>{'새로 켜진 곳이 없어요' if not new else ', '.join(f'<a href="{tu(t)}">{t["f2"]}</a>' for t in new)}. {f'앞선 {num(len(W) - 1)} 번의 측정에서는 꺼져 있던 곳이에요.' if new else ''} GenRank가 새로 측정할 때마다 지도도 바뀌어요.</p></div></section></main>
+{FOOT}<script>window.TOWNS={json.dumps([[t['n'], t['f'], t['d'], t['s'], t['c']] for t in T], ensure_ascii=False, separators=(',', ':'))}</script>'''
+    page('', f'불 꺼진 동네: AI가 한 번도 말하지 않은 {len(OFF)}곳', f'여행지를 물은 AI 답 {N}편에 이름이 안 나온 시·군 {len(OFF)}곳. 우리 동네를 찾아 불을 켜면 그곳에 사는 오래된 나무와 탑을 만나요.', 'home', body, 'home', 'home', f'<link rel="modulepreload" href="{B}map.js"><link rel="preload" href="{B}map.json" as="fetch" crossorigin>')
+def dist(a, b): return math.hypot(a['la'] - b['la'], (a['lo'] - b['lo']) * .806)
+def town(t):
+    el = t['el']; z = not t['c']; tree = el['tree']; nm = el['name']; near = sorted([x for x in T if x is not t], key=lambda x: dist(t, x)); lit = [x for x in near if x['c'] >= 5][:3]
+    status = f'AI 답 {N}편에 한 번도 안 나왔어요.' if z else f'AI 답 {N}편 가운데 {t["c"]}편에 나왔어요.'
+    size = ' '.join(x for x in [f"높이 {el['ht']:g}m" if el.get('ht') else '', f"둘레 {el['gt']:g}m" if el.get('gt') and el['gt'] > 2 else ''] if x).replace('m 둘', 'm, 둘')
+    twist = f'{nm}{"," if size else "."} {size + "." if size else ""}' + (' 그림 속 사람과 나무의 키 차이도 실제 그대로예요.' if tree and el.get('ht') else ''); head = f'{el["age"]:,}살 {josa(el["what"], "이", "가")} 살고 있어요' if tree and not el['label'] else el['label'] + ('이 살고 있어요' if tree else '')
+    miss = '' if z else (f'AI는 {josa(t["n"], "을", "를")} {t["c"]}편에서 말하면서도 이 {josa(el["what"], "은", "는")} 한 번도 말하지 않았어요.' if tree and not el['said'] else '')
+    la, lo = el['la'], el['lo']; go = el['u'] if t['k'] in NOGO else f"https://map.kakao.com/link/to/{quote(nm.replace(',', ' '))},{la},{lo}" if la > 30 else f"https://map.kakao.com/link/search/{quote(nm if nm.startswith(t['n']) else t['f'] + ' ' + nm)}"
+    acts = f'<a class="btn" id="way" href="{go}" target="_blank" rel="noopener">{NOGO.get(t["k"], "길 찾기")}</a>' + ('' if t['k'] in NOGO else '<button class="btn line" id="sat">토요일 일정 만들기</button>') + '<button class="btn line" id="send">친구에게 보내기</button><button class="btn line" id="been" aria-pressed="false">다녀왔어요</button>'
+    best = [max(T, key=lambda x: x['q'][i]) for i in range(len(Q))]
+    rows = ''.join(f'<tr><td>{qa(q)}</td><td class="{"zero" if not t["q"][i] else ""}">{t["q"][i]}편</td><td>{best[i]["n"]} {best[i]["q"][i]}편</td></tr>' for i, q in enumerate(Q))
+    others = f'''<section class="part"><h2>{t['n']}의 다른 유산</h2><ul class="plain">{''.join(f'<li><a href="{u}" target="_blank" rel="noopener">{e(n)}</a> <span>{k}</span></li>' for n, k, u in t['o'])}</ul></section>''' if t['o'] else ''
+    data = {'N': N, 'k': t['k'], 'n': t['n'], 'f': t['f2'], 's': t['s'], 'c': t['c'], 'm': t['m'], 'el': {k: el.get(k) for k in ('art', 'name', 'story', 'ht', 'gt', 'say')}}
+    inst = f'AI는 이 근처에서 {", ".join(f"""<a href="{tu(x)}">{x["n"]}</a> {x["c"]}편""" for x in lit)}을 말했어요.' if z else f'{AI}가 {t["c"]}편에서 이 동네나 이곳 명소를 말했어요.'
+    body = f'''<main id="main" class="light"><section class="stage"><canvas id="scene" role="img" aria-label="{e(t['f2'])}의 {e(nm)} 그림"></canvas>{top()}<div class="name"><h1>{t['n']}</h1><p>{status}</p></div><button id="cord" aria-label="줄을 당겨 불 켜기" aria-pressed="false"></button><p class="broke" hidden>그림을 불러오지 못했어요. 이야기는 아래에서 그대로 읽을 수 있어요. <button type="button" onclick="location.reload()">다시 부르기</button></p></section>
+<div class="hush wrap"><p>줄을 당기면 이 동네에 오래 산 이웃이 나타나요.</p><button class="btn" id="on">불 켜기</button></div>
+<div class="wrap story"><section class="tale" id="tale" tabindex="-1"><h2>{e(head)}</h2><p class="what">{e(el['story'])}</p><p class="fact">{e(' '.join(x for x in [twist, miss] if x))} <a href="{el['u']}" target="_blank" rel="noopener">{el['kind']} 기록</a></p><div class="acts">{acts}</div><p id="said" role="status"></p><button id="off" hidden>불 끄고 다시 보기</button></section>
+<div class="pair"><section class="part"><h2>{'AI는 대신 어디를 말했나' if z else '어떤 질문에서 나왔나'}</h2><p>{inst}</p><table><thead><tr><th scope="col">AI에게 물은 말</th><th scope="col">{t['n']}</th><th scope="col">제일 많이</th></tr></thead><tbody>{rows}</tbody></table><p>질문마다 답 {PER}, {WEEK}. GenRank.com</p></section><div>{others}<section class="part"><h2>옆 동네</h2><p class="names">{''.join(f'<a href="{tu(x)}">{x["f2"]}</a>' for x in near[:6])}</p></section></div></div></div></main>{FOOT}<script type="application/json" id="town">{json.dumps(data, ensure_ascii=False).replace('<', '')}</script>'''
+    page(f"town/{t['s']}", f"{t['f2']}, AI 답 {N}편에 {'한 번도 안 나온 동네' if z else str(t['c']) + '편 나온 동네'}", f"{t['f2']}에 사는 {el['say']}. {el['story']}"[:150], f"town-{t['s']}", body, '', 'town', f'<link rel="modulepreload" href="{B}art.js">')
+def lists():
+    by = {}; [by.setdefault(t['d'], []).append(t) for t in OFF]
+    body = f'''{top()}<main id="main" class="wrap page"><h1>AI가 한 번도 말하지 않은 {len(OFF)}곳</h1><p class="lead">전국 시·군 {len(CITY)}곳 가운데 {len(OFF)}곳이에요. 나라가 지정한 국가유산만 {sum(t['hn'] for t in OFF)}점 있는 땅인데, AI 답 {N}편에는 이름이 없어요.</p>{''.join(f'<section class="prov"><h3>{d} {len(v)}곳</h3><ul class="plain">{"".join(f"""<li><a href="{tu(t)}">{t["f"]}</a> <span>{e(t["el"]["say"])}</span></li>""" for t in v)}</ul></section>' for d, v in by.items())}</main>{FOOT}'''
+    page('dark', f'AI가 한 번도 말하지 않은 시·군 {len(OFF)}곳', f'여행지를 물은 AI 답 {N}편에 이름이 안 나온 시·군과 그곳의 오래된 나무, 탑, 성.', 'dark', body, 'light')
+    by = {}; [by.setdefault(t['d'], []).append(t) for t in T]
+    body = f'''{top()}<main id="main" class="wrap page"><h1>동네 이름으로 찾기</h1><p class="lead">숫자는 AI 답 {N}편 가운데 그 동네나 그곳 명소가 나온 편 수예요.</p>{''.join(f'<section class="prov"><h3>{d}</h3><p class="names">{"".join(f"""<a href="{tu(t)}">{t["f"]} {t["c"]}</a>""" for t in v)}</p></section>' for d, v in by.items())}</main>{FOOT}'''
+    page('all', f'동네 이름으로 찾기: 전국 {len(T)}곳과 AI 답', f'전국 시·군과 특별·광역시 {len(T)}곳이 AI 여행 답 {N}편에 몇 번 나왔는지 이름으로 찾아요.', 'home', body, 'light')
+    top5 = sorted(T, key=lambda t: -t['c'])[:5]
+    body = f'''{top()}<main id="main" class="wrap page"><h1>세는 법</h1><p class="lead">AI 답 {N}편에서 시·군 이름과 그곳 명소를 찾았어요. 한 답에 여러 번 나와도 1편으로 셌어요.</p>
+<section><h2>어떤 답을 읽었나</h2><p>GenRank가 {AI}에게 한국어로 물은 여행 질문 {len(Q)}개의 답이에요. {WEEK}이고, 질문마다 {PER}이에요.</p><ul class="plain">{''.join(f'<li>{qa(q)} <span>{q["answers"]}편</span></li>' for q in Q)}</ul></section>
+<section><h2>이름이 같은 말은 뺐어요</h2><p>“국가유산청” 속 산청, “안성맞춤” 속 안성, “한강진역” 속 강진처럼 다른 말에 섞인 이름은 세지 않아요. 고성과 광주는 앞뒤 말을 보고 어느 곳인지 나눴어요. 꺼진 {len(OFF)}곳은 이름과 겹치는 글자를 모두 눈으로 읽어 확인했어요.</p></section>
+<section><h2>산과 섬은 이렇게 셌어요</h2><p>불국사는 경주, 피아골은 구례처럼 한 동네에만 있는 명소는 동네 이름이 없어도 그 동네로 셌어요. 지리산, 덕유산, 팔공산처럼 여러 동네에 걸친 산은 어느 동네로도 세지 않았어요. 그래서 꺼진 동네는 “이름도, 그곳에만 있는 명소도 AI 답에 안 나온 동네”라는 뜻이에요.</p></section>
+<section><h2>가장 밝은 동네</h2><p>{', '.join(f'<a href="{tu(t)}">{t["n"]}</a> {t["c"]}편' for t in top5)}이에요. 특별시와 광역시는 밝기만 보여 주고 꺼진 {len(OFF)}곳에는 넣지 않았어요.</p></section>
+<section><h2>나무와 유산</h2><p>국가유산청이 공개한 목록 {D['heritage']:,}건에서 동네마다 하나씩 골랐어요. 나이가 적힌 나무가 있으면 가장 나이 많은 나무, 없으면 가장 오래된 유산이에요. 나이와 크기는 국가유산청 글에 적힌 값이고, 이야기는 그 글을 짧게 고쳐 썼어요. 사유지나 문이 닫힌 곳도 있으니 가기 전에 기록을 확인하세요.</p></section>
+<section><h2>이 사이트가 계산한 값이에요</h2><p>편 수와 밝기는 GenRank의 점수가 아니에요. GenRank가 모은 답을 이 사이트가 직접 센 값이에요.</p></section></main>{FOOT}'''
+    page('how', f'세는 법: AI 답 {N}편에서 동네 이름을 센 규칙', f'AI 답 {N}편에서 시·군 이름을 어떻게 셌는지, 어떤 말을 뺐는지, 나무 기록은 어디서 왔는지.', 'home', body, 'light')
+    body = f'''{top()}<main id="main" class="wrap page night"><h1>내가 켠 지도</h1><p class="lead" id="sum">불을 켠 동네가 여기 모여요. 이 기기에만 남아요.</p><div class="duo2"><canvas id="map" role="img" aria-label="내가 불을 켠 동네 지도"></canvas><div><ul class="plain" id="mine"></ul><div class="acts"><a class="btn" href="{B}">동네 더 찾기</a><button class="btn line" id="send" hidden>내 지도 보내기</button></div><p id="said" role="status"></p></div></div></main>{FOOT}'''
+    page('mine', '내가 켠 지도 | 불 꺼진 동네', '내가 불을 켠 동네와 다녀온 동네가 모이는 지도. 친구에게 보낼 수 있어요.', 'home', body, 'home', 'mine')
+    page('404.html', '없는 쪽이에요 | 불 꺼진 동네', '찾는 쪽이 없어요.', 'home', f'{top()}<main id="main" class="wrap page"><h1>여기는 지도에 없어요</h1><p class="lead">주소가 바뀌었거나 없는 쪽이에요.</p><div class="acts"><a class="btn" href="{B}">지도로 가기</a><a class="btn line" href="{B}all/">동네 이름으로 찾기</a></div></main>{FOOT}', 'light')
+def fonts():
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib import instancer
+    for p in (ROOT / 'src').glob('*.js'): TEXT.update(p.read_text())
+    TEXT.update(json.dumps([t['el'] for t in T], ensure_ascii=False)); text = ''.join(sorted(c for c in TEXT if ord(c) >= 32)); stamp = hashlib.md5(text.encode()).hexdigest(); cache = ROOT / '.cache'; cache.mkdir(exist_ok=True); mark = cache / 'stamp'
+    if not (mark.exists() and mark.read_text() == stamp):
+        for src, out, w in (('Hahmlet', 'hahmlet', 700), ('Pretendard', 'pretendard-500', 500), ('Pretendard', 'pretendard-700', 700)):
+            f = instancer.instantiateVariableFont(TTFont(ROOT / 'fonts' / f'{src}.ttf'), {'wght': w}); o = subset.Options(); o.layout_features = ['kern', 'liga', 'tnum', 'ccmp']; o.notdef_outline = True; s = subset.Subsetter(o); s.populate(unicodes=[ord(c) for c in text]); s.subset(f); f.flavor = 'woff'; f.save(cache / f'{out}.woff')
+        mark.write_text(stamp)
+    for p in cache.glob('*.woff'): shutil.copy(p, SITE / p.name)
+    for n in ('HahmletOFL.txt', 'PretendardOFL.txt'): shutil.copy(ROOT / 'fonts' / n, SITE / n)
+def main():
+    shutil.rmtree(SITE, ignore_errors=True); SITE.mkdir(); home(); [town(t) for t in T]; lists()
+    small = {'q': [{'x': q['text'], 's': q['slug']} for q in Q], 'a': D['a'], 'dots': DOTS, 't': [{'k': t['k'], 'n': t['n'], 'f': t['f2'], 's': t['s'], 'c': t['c'], 'm': t['m'], 'la': t['la'], 'lo': t['lo'], 'e': t['el']['say']} for t in T]}
+    (SITE / 'map.json').write_text(json.dumps(small, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    for p in (ROOT / 'src').glob('*'):
+        s = p.read_text(); s = re.sub(r"from '\./(\w+)\.js'", rf"from './\1.js?{V}'", s) if p.suffix == '.js' else s; (SITE / p.name).write_text(s, encoding='utf-8')
+    if (ROOT / 'og').exists(): shutil.copytree(ROOT / 'og', SITE / 'og')
+    fonts(); ps = [''] + [f"town/{t['s']}/" for t in T] + ['dark/', 'all/', 'how/', 'mine/']
+    (SITE / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{URL}/{quote(p)}</loc><lastmod>{D["weeks"][-1]}</lastmod></url>' for p in ps) + '</urlset>'); (SITE / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {URL}/sitemap.xml\n')
+    print('쪽', len(ps), '꺼진 곳', len(OFF), '글꼴', sum(p.stat().st_size for p in SITE.glob('*.woff')) // 1024, 'KB', 'map.json', (SITE / 'map.json').stat().st_size // 1024, 'KB')
+main()

@@ -1,0 +1,28 @@
+# 월요일 아침 7시(한국)에 새 주의 답을 받아 본다. 비밀값 GENRANK_API_KEY 가 있어야 돈다.
+# 새로 켜진 동네가 있으면 숫자를 올리지 않고 data/todo.json 에 적는다. 사람이 읽고 python3 scripts/update.py --ok 를 돌린다.
+name: weekly
+on:
+  schedule:
+    - cron: "0 22 * * 0"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install fonttools brotli
+      - uses: actions/cache@v4
+        with: { path: data/raw, key: "raw-${{ github.run_id }}", restore-keys: raw- }
+      - env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: python scripts/update.py
+      - run: |
+          git add data
+          git diff --cached --quiet && exit 0
+          git -c user.name=weekly -c user.email=actions@users.noreply.github.com commit -m "새 주의 답을 확인함"
+          git push

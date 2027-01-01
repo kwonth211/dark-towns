@@ -7,9 +7,9 @@
 AI에게 여행지를 물으면 나오는 동네만 불이 켜진 한국 밤 지도예요.
 꺼진 우리 동네를 찾아 줄을 당기면 아침이 오고, 그곳에 오래 산 나무나 탑이 나타나요.
 
-| 답을 세는 중 | 지도 | 꺼진 동네 | 불을 켠 뒤 | 이웃들 | 질문 바꾸기 | 내 지도 |
-|---|---|---|---|---|---|---|
-| ![답을 세며 켜지는 지도](docs/shots/phone-1-count.jpg) | ![밤 지도](docs/shots/phone-2-map.jpg) | ![꺼진 영동](docs/shots/phone-3-dark.jpg) | ![천 살 은행나무](docs/shots/phone-4-light.jpg) | ![꺼진 동네의 이웃](docs/shots/phone-5-row.jpg) | ![질문마다 다른 지도](docs/shots/phone-6-ask.jpg) | ![친구가 켠 지도](docs/shots/phone-7-mine.jpg) |
+| 답을 세는 중 | 지도 | 가까운 꺼진 동네 | 꺼진 동네 | 불을 켠 뒤 | 이웃들 | 질문 바꾸기 | 내 지도 |
+|---|---|---|---|---|---|---|---|
+| ![답을 세며 켜지는 지도](docs/shots/phone-1-count.jpg) | ![밤 지도](docs/shots/phone-2-map.jpg) | ![서울에서 가까운 꺼진 동네 세 곳](docs/shots/phone-8-near.jpg) | ![꺼진 영동](docs/shots/phone-3-dark.jpg) | ![천 살 은행나무](docs/shots/phone-4-light.jpg) | ![꺼진 동네의 이웃](docs/shots/phone-5-row.jpg) | ![질문마다 다른 지도](docs/shots/phone-6-ask.jpg) | ![친구가 켠 지도](docs/shots/phone-7-mine.jpg) |
 
 ![PC에서 본 지도](docs/shots/pc-1-map.jpg)
 
@@ -37,9 +37,10 @@ GenRank.com이 2026년 12월 6일, 13일, 20일, 27일에 잰 여행 질문 14�
 
 | 주소 | 하는 일 |
 |---|---|
-| `/` | 밤 지도, 동네 찾기, 질문마다 다른 지도 |
+| `/` | 밤 지도, 동네 찾기, 출발하는 곳에서 가까운 꺼진 동네(길 찾기, 토요일 달력에 넣기), 질문마다 다른 지도 |
 | `/town/…` 166쪽 | 불 켜기, 길 찾기, 달력에 넣기, 친구에게 보내기, 다녀왔어요 |
 | `/dark/` `/all/` | 꺼진 동네 37곳, 전체 동네 |
+| `/ask/…` 14쪽 | 질문마다 답에 나온 동네, GenRank 답 원문으로 가는 링크 |
 | `/mine/` | 내가 켠 지도. 친구에게 주소로 보낼 수 있다 |
 | `/how/` | 세는 법 |
 

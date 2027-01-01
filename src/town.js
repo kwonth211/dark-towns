@@ -1,5 +1,5 @@
 // 동네 한 곳. 줄을 당기면 불이 켜지고 밤이 아침으로 바뀌면서 오래된 이웃이 나타난다.
-import { Scene } from './scene.js'; import { snd } from './sound.js'; import { store, josa, calm, send } from './my.js';
+import { Scene } from './scene.js'; import { snd } from './sound.js'; import { store, josa, calm, send, saturday } from './my.js';
 const $ = s => document.querySelector(s), T = JSON.parse($('#town').textContent), E = T.el, cv = $('#scene'), box = $('.stage'), cord = $('#cord'), cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const LAST = 4.2, S = new Scene(cv, T, !!window.NOSUN); let W = 0, H = 0, t = 0, last = 0, lit = false, raf = 0, on = true;
 // 줄: 쉬는 자리에서 얼마나 끌려 내려왔는지(py), 옆으로 얼마나 흔들렸는지(px)
@@ -22,7 +22,7 @@ snd.button($('#snd'), () => snd.bed(lit)); let first = true; const hello = () =>
 $('#on').onclick = () => { scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); turn(); $('#tale').focus({ preventScroll: true }); }; $('#off').onclick = off;
 $('#been').onclick = () => { const s = store.get()[T.k]; store.put(T.k, { at: s?.at || new Date().toISOString().slice(0, 10), gone: !s?.gone }); marks(); say(s?.gone ? '' : '내 지도에 다녀온 동네로 남겼어요.'); };
 $('#send').onclick = () => send(`${T.f}, 불 꺼진 동네`, T.c ? `AI가 ${josa(T.n, '을', '를')} ${T.c}편에서 말하면서도 빠뜨린 이웃이 있어요.` : `AI 답 ${T.N}편에 ${josa(T.n, '이', '가')} 한 번도 안 나왔어요. 불 좀 켜 줘요.`, location.origin + location.pathname, say);
-$('#sat')?.addEventListener('click', () => { const s = new Date(); s.setDate(s.getDate() + ((6 - s.getDay() + 7) % 7 || 7)); const p = n => String(n).padStart(2, '0'), day = `${s.getFullYear()}${p(s.getMonth() + 1)}${p(s.getDate())}`, x = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//bul//KR', 'BEGIN:VEVENT', `UID:${T.s}-${day}@bul`, `DTSTAMP:${day}T000000Z`, `DTSTART:${day}T100000`, `DTEND:${day}T120000`, `SUMMARY:${T.f} ${E.name} 보러 가기`, `LOCATION:${T.f} ${E.name}`, `DESCRIPTION:${E.story.replace(/,/g, '\\,')}`, 'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', `DESCRIPTION:내일 ${T.f} 가는 날`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([x], { type: 'text/calendar' })); a.download = `${T.n}-${day}.ics`; a.click(); say(`${s.getMonth() + 1}월 ${s.getDate()}일 토요일 오전 10시 일정을 만들었어요. 받은 파일을 열면 달력에 들어가요.`); });
+$('#sat')?.addEventListener('click', () => saturday({ s: T.s, f: T.f, name: E.name, story: E.story }, say));
 new ResizeObserver(() => { if (cv.clientWidth !== W || cv.clientHeight !== H) fit(); }).observe(cv); new IntersectionObserver(e => { on = e.at(-1).isIntersecting; last = 0; wake(); }).observe(cv);
 if (store.get()[T.k] || location.hash === '#lit') { lit = false; t = LAST; C.hint = 0; fit(); turn(true); } else { document.body.classList.add('dark'); fit(); }
 marks();

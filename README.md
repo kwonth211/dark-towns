@@ -2,6 +2,8 @@
 
 **https://dark-towns.kwonth211.workers.dev**
 
+시연 영상(42초): https://youtube.com/shorts/YRpt_YuIRgI
+
 AI에게 여행지를 물으면 나오는 동네만 불이 켜진 한국 밤 지도예요.
 꺼진 우리 동네를 찾아 줄을 당기면 아침이 오고, 그곳에 오래 산 나무나 탑이 나타나요.
 

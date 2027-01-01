@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import quote
 from playwright.sync_api import TimeoutError, sync_playwright
 ROOT = Path(__file__).resolve().parent.parent; U = 'http://127.0.0.1:4803/'; M = json.loads((ROOT / 'site/map.json').read_text()); (ROOT / 'og').mkdir(exist_ok=True)
-CSS = ".hush,.story,.foot,#cord,.stage .top,.skip{display:none!important}.stage{height:630px!important;max-height:none!important}.stage .name{top:56px;left:64px;right:auto;width:470px}.stage h1{font-size:150px!important}.stage .name p{font-size:36px!important;line-height:1.35;margin-top:14px;max-width:none}.stage .name p+p{font:700 46px/1.25 var(--display);color:#15282f;margin-top:26px}"
+CSS = ".hush,.story,.foot,#cord,#tip,.snd,.stage .top,.skip{display:none!important}.stage{height:630px!important;max-height:none!important}.stage .name{top:56px;left:64px;right:auto;width:470px}.stage h1{font-size:150px!important}.stage .name p{font-size:36px!important;line-height:1.35;margin-top:14px;max-width:none}.stage .name p+p{font:700 46px/1.25 var(--display);color:#15282f;margin-top:26px}"
 HOME = ".first{display:block;height:630px;max-height:none;max-width:none;margin:0}.first .say{position:absolute;left:64px;top:150px;width:640px;padding:0}.first h1{font-size:84px!important}.first .say p{font-size:33px!important;margin-top:24px;max-width:none}.first .do,.folk,.ask,.new,.foot,.skip,.top{display:none!important}.first .sky{position:absolute;left:640px;top:0;width:560px;height:630px}"
 READY = "()=>document.fonts.status==='loaded'&&[...document.querySelectorAll('.stage canvas')].some(c=>c.width>600&&c.getContext('2d').getImageData(c.width>>1,9,1,1).data[3]===255)"
 OFF = len(json.loads((ROOT / 'data/count.json').read_text())['zero'])

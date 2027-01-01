@@ -21,11 +21,30 @@ def sizes(s):
             if path == 'town/영동/': ok(w > h or g.locator('#on').bounding_box()['y'] + 56 <= h, f'{w} 불 켜기 단추가 첫 화면 밖')
             g.close()
         b.close()
+def pull(_):
+  with sync_playwright() as p:
+    b = p.chromium.launch(channel='chrome', headless=True, args=['--mute-audio']); c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+    """줄 위, 줄 옆, 그림 가운데, 왼쪽 아래를 마우스와 손가락으로 당긴다. 어디서 당겨도 켜져야 한다."""
+    g = c.new_page(); u = U + 'town/' + quote('영동') + '/'; g.goto(u); g.wait_for_timeout(300); q = g.locator('#cord').bounding_box(); h = g.locator('.stage').bounding_box()['height']; s = c.new_cdp_session(g); dark = lambda: g.evaluate("document.body.classList.contains('dark')")
+    for n, x, y in (('손잡이', q['x'] + 48, q['y'] + q['height'] - 44), ('줄 옆', q['x'] + 6, q['y'] + 90), ('가운데', 195, h * .5), ('왼쪽', 70, h * .66)):
+        for dy in (20, 60):
+            for how in ('마우스', '손가락'):
+                g.evaluate("localStorage.removeItem('bul')"); g.goto('about:blank'); g.goto(u); g.wait_for_timeout(250); ok(dark(), '처음부터 켜져 있음')
+                if how == '마우스': g.mouse.move(x, y); g.mouse.down(); g.mouse.move(x + 3, y + dy, steps=5); g.mouse.up()
+                else:
+                    s.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+                    for i in range(1, 7): s.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y + dy * i / 6}]}); g.wait_for_timeout(12)
+                    s.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+                g.wait_for_timeout(150); ok(not dark(), f'당겨도 안 켜짐: {n} {dy}px {how}')
+    x, y = q['x'] + 48, q['y'] + q['height'] - 44; g.mouse.move(x, y); g.mouse.down(); g.mouse.move(x, y + 60, steps=5); g.mouse.up(); g.wait_for_timeout(300); ok(dark(), '줄을 다시 당겨도 안 꺼짐'); g.locator('#cord').press('Enter'); g.wait_for_timeout(200); ok(not dark(), '자판으로 안 켜짐'); b.close()
+def sound(g):
+    """스피커로 내지 않고 파형만 만들어 크기를 잰다. 너무 작거나 찢어지면 안 된다."""
+    r = g.evaluate("""async()=>{const m=await import(document.querySelector('script[type=module]').src.replace('town.js','sound.js'));const o=[];for(const [n,a] of [['click'],['dawn','ginkgo'],['dawn','pagoda5'],['dawn','fort'],['night'],['spark',3]]){const b=await m.render(n,a,6);let p=0;for(const v of b.getChannelData(0))p=Math.max(p,Math.abs(v));o.push([n+(a||''),p])}return o}"""); ok(all(.04 < p < .98 for _, p in r), f'소리 크기 {r}')
 def flow(_):
     with sync_playwright() as p:
         b = p.chromium.launch(channel='chrome', headless=True, args=['--mute-audio']); c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, accept_downloads=True); g = c.new_page(); g.goto(U); g.wait_for_timeout(900); ok(re.search(r'\d+편', g.inner_text('#line')), '첫 화면이 답을 세지 않음'); g.wait_for_timeout(5600); ok('동그라미' in g.inner_text('#line'), '세기가 끝나지 않음')
         g.fill('#who', '부천'); ok('꺼짐' in g.inner_text('#hits'), '찾기 결과 없음'); g.keyboard.press('Enter'); g.wait_for_url('**/town/**'); ok(not g.locator('.tale').is_visible(), '불 켜기 전에 답이 보임'); g.click('#on'); g.wait_for_timeout(1700); ok('1316년' in g.inner_text('.tale h2'), '이웃이 안 나타남'); ok('1곳' in g.inner_text('#n'), '켠 동네 수')
-        g.goto(U + 'town/' + quote('영동') + '/'); q = g.locator('#cord').bounding_box(); x, y = q['x'] + 24, q['y'] + 108; g.mouse.move(x, y); g.mouse.down(); g.mouse.move(x, y + 60, steps=5); g.mouse.up(); g.wait_for_timeout(900); ok(g.locator('.tale').is_visible(), '줄을 당겨도 안 켜짐')
+        g.goto(U + 'town/' + quote('영동') + '/#lit'); g.wait_for_timeout(300); ok('아파트 11층' in g.inner_text('.size') and '가면 찾아볼 것' in g.inner_text('.look') and '1970년 4월 27일' in g.inner_text('.rec'), '긴 설명'); g.click('#snd'); ok(g.inner_text('#snd') == '소리 켜기' and g.evaluate("localStorage.getItem('bul-mute')") == '1', '소리 끄기'); sound(g)
         with g.expect_download() as d: g.click('#sat')
         t = open(d.value.path(), encoding='utf-8').read(); ok('BEGIN:VEVENT' in t and '영국사' in t, '일정 파일'); g.click('#been'); ok(g.get_attribute('#been', 'aria-pressed') == 'true', '다녀왔어요'); ok('map.kakao.com/link/to/' in g.get_attribute('#way', 'href'), '길 찾기')
         g.goto(U + 'mine/'); g.wait_for_timeout(700); ok('2곳' in g.inner_text('#sum') and '1곳은 다녀왔어요' in g.inner_text('#sum'), '내 지도 ' + g.inner_text('#sum')); g.goto('about:blank'); g.goto(U + 'mine/#3-9-20'); g.wait_for_timeout(700); ok('3곳' in g.inner_text('#sum') and '친구' in g.inner_text('h1'), '친구 지도')
@@ -46,5 +65,5 @@ def links():
             from urllib.parse import unquote
             for u in re.findall(r'(?:href|content)="(?:http://127\.0\.0\.1:4803)?/([^"#?]*)', h): q = os.path.join(R, unquote(u)); ok(os.path.exists(q) and (os.path.isfile(q) or os.path.exists(q + '/index.html')), '끊긴 주소 ' + u)
     print('쪽', n)
-with ThreadPoolExecutor(4) as x: fs = [x.submit(sizes, s) for s in W] + [x.submit(flow, 0)]; [f.result() for f in fs]
+with ThreadPoolExecutor(5) as x: fs = [x.submit(sizes, s) for s in W] + [x.submit(flow, 0), x.submit(pull, 0)]; [f.result() for f in fs]
 speed(0); links(); bad = sorted(set(bad)); print('통과' if not bad else '고칠 것 %d\n' % len(bad) + '\n'.join(bad)); sys.exit(bool(bad))

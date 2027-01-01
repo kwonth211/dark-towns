@@ -25,11 +25,12 @@ def main():
         idx = [i for i, a in enumerate(A) if a[0] == q]
         raw = api.get(f'/questions/{q}/results?language=ko&week={WEEKS[-1]}')
         Q.append({'slug': q, 'text': (raw.get('question') or {}).get('text') or raw.get('question_text') or raw.get('question') or q, 'answers': len(idx)})
-    out = []
+    out = []; det = {}
     for t in T:
         k = t['key']; hs = [i for i, _ in H[k]]; r = S[k]; e = find(k, r[1]); h0 = next(h for h in byt[k] if h['id'] == e['id'])
         tree = bool(e.get('age')); age = AGEFIX.get(k, e.get('age')); name = short(e['name'])
         rest = sorted([h for h in byt[k] if h['id'] != e['id'] and h['k'] in NAT], key=lambda h: NAT.index(h['k'])) + [h for h in byt[k] if h['id'] != e['id'] and h['k'] not in NAT and h['tree']]
+        det[k] = {'addr': re.sub(r'\s+', ' ', (e.get('addr') or '').split('/')[0]).strip(), 'era': e.get('era') or '', 'date': e.get('date') or '', 'text': [re.sub(r'\s+', ' ', p).strip() for p in re.split(r'[\r\n]+', re.sub(r'<[^>]+>', ' ', e['text'])) if p.strip() and not re.match(r'\s*※', p) and 'http' not in p]}
         la = [h['la'] for h in byt[k] if h['la'] > 30]; lo = [h['lo'] for h in byt[k] if h['lo'] > 120]
         out.append({'k': k, 'n': t['name'], 'f': t['full'], 'd': t['do'], 'm': t['metro'], 'c': len(hs), 'q': [sum(A[i][0] == q for i in hs) for q in QS], 'w': [sum(A[i][1] == w for i in hs) for w in WEEKS], 'e': {m: sum(A[i][2] == m for i in hs) for m in models},
             'la': round(sorted(la)[len(la) // 2], 4) if la else 0, 'lo': round(sorted(lo)[len(lo) // 2], 4) if lo else 0,
@@ -46,6 +47,7 @@ def main():
     D = {'weeks': WEEKS, 'answers': len(A), 'models': models, 'q': Q, 't': out, 'a': ans, 'heritage': len(L)}
     json.dump(D, open(ROOT + '/data/towns.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     json.dump([[a, b] for a, b in pts], open(ROOT + '/data/dots.json', 'w'), separators=(',', ':'))
+    json.dump(det, open(ROOT + '/data/detail.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     z = [t for t in out if not t['m'] and not t['c']]
     json.dump({'answers': len(A), 'zero': [t['k'] for t in z], 'count': {t['k']: t['c'] for t in out}}, open(ROOT + '/data/count.json', 'w'), ensure_ascii=False, indent=0)
     print('답', len(A), '모델', models, '점', len(pts)); print('꺼진 곳', len(z), '유산', sum(t['h'] for t in z), '나라 지정', sum(t['hn'] for t in z), '나무 대표', sum(t['el']['tree'] for t in z))

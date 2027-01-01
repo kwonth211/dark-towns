@@ -13,6 +13,14 @@ class T(unittest.TestCase):
     def test_sum(self):
         for i, t in enumerate(D['t']): n = sum(i in a[3] for a in D['a']); self.assertEqual((n, n, n, n), (t['c'], sum(t['q']), sum(t['w']), sum(t['e'].values())), t['k'])
     def test_zero(self): z = [t for t in D['t'] if not t['m'] and not t['c']]; self.assertEqual((len(D['t']), sum(not t['m'] for t in D['t']), len(z)), (166, 158, 37))
+    def test_tree(self):
+        """오래된 나무 79곳의 이름이 답에 한 번도 없다. 지명만으로도 넓게 찾아, 걸린 것은 읽어서 확인한 것뿐이어야 한다."""
+        import count
+        A = [a[3] for a in count.answers()]; L = [t for t in D['t'] if t['el']['tree']]; self.assertEqual((len(L), sum(bool(t['el']['said']) for t in L)), (79, 0)); wide = set()
+        for t in L:
+            for w in t['el']['name'].split()[1:-1]:
+                if len(w) > 1 and any(w in a for a in A): wide.add((t['n'], w))
+        self.assertEqual(wide, {('구례', '화엄사'), ('보은', '속리')}); self.assertFalse([a for a in A if re.search('정이품|쌍향수|장사송|반룡송|만지송|성밖숲|가로숲|황목근|올벚', a)])
     def test_elder(self):
         for t in D['t']: e = t['el']; self.assertTrue(e['story'] and e['u'].startswith('https://www.heritage.go.kr/')); self.assertTrue(e['label'] or e['age'], t['k'])
     def test_new_week(self):

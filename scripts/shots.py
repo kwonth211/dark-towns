@@ -18,7 +18,7 @@ def width(s):
     w, h = s
     with sync_playwright() as p:
         b = p.chromium.launch(channel='chrome', headless=True, args=['--mute-audio']); c = b.new_context(viewport={'width': w, 'height': h}, is_mobile=w < 900, has_touch=w < 900); c.add_init_script(SEEN); g = c.new_page(); o = {'화면': f'{w}×{h}'}
-        for k, u, q in (('첫 쪽 단추 아래 끝', '#done', '#any'), ('불 켜기 단추 아래 끝', Y, '#on')):
+        for k, u, q in (('첫 쪽 단추 아래 끝', '#done', '#find'), ('불 켜기 단추 아래 끝', Y, '#on')):
             g.goto(U + u); g.wait_for_timeout(500); x = g.locator(q).bounding_box(); o[k] = round(x['y'] + x['height']); o['넘침'] = max(o.get('넘침', 0), g.evaluate('document.documentElement.scrollWidth-innerWidth'))
         b.close(); return o
 L = (390, 844); J = [('', 'phone-1-count', None, 2300, L), ('#done', 'phone-2-map', None, 700, L), ('#done', 'phone-8-near', "document.querySelector('.trip').scrollIntoView()", 1200, L), (Y, 'phone-3-dark', None, 300, L), (Y, 'phone-4-light', "document.querySelector('#on').click()", 4500, L), ('#done', 'phone-5-row', "document.querySelector('.folk').scrollIntoView()", 1500, L), ('#done', 'phone-6-ask', "(async()=>{const b=document.querySelectorAll('#qs button')[6];b.scrollIntoView();await new Promise(r=>setTimeout(r,400));b.click();document.querySelector('.ask').scrollIntoView()})()", 1500, L), ('mine/#3-9-20-44-71', 'phone-7-mine', None, 1200, L), ('#done', 'pc-1-map', None, 900, (1440, 900)), (Y + '#lit', 'pc-2-town', None, 900, (1440, 900))]
